@@ -1,7 +1,9 @@
 from contextlib import closing
 
 from handover.close import close_handover
+from handover.numbering import reconcile_edition
 from issue.intake import receive_bundle
+from issue.numbering_station import receive_grant
 from paper.trial import record_trial
 from press.commit import complete_impression
 from press.lookup import get_impression
@@ -28,16 +30,22 @@ class StationRequestHandler(JsonHandler):
 
     def _post(self):
         route = self.route()
-        operations = {('receipts',): receive_bundle, ('impressions',): complete_impression,
-                      ('handover',): close_handover}
-        operation = operations.get(route)
+        operations = {('impressions',): complete_impression,
+                      ('handover',): close_handover,
+                      ('internal', 'edition-closes'): reconcile_edition}
         trial = len(route) == 3 and route[0] == 'sheets' and route[1] and route[2] == 'trials'
-        if operation is None and not trial:
+        is_receipts = route == ('receipts',)
+        operation = operations.get(route)
+        if operation is None and not trial and not is_receipts:
             raise Problem('unknown_route', 404)
         value = self.request_json()
         with closing(open_station(self.server.database)) as db, station_write(db):
             if trial:
                 return record_trial(db, route[1], value)
+            if is_receipts:
+                if isinstance(value, dict) and 'grant' in value:
+                    return receive_grant(db, value)
+                return receive_bundle(db, value)
             return operation(db, value)
 
 

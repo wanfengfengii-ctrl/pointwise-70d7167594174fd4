@@ -4,6 +4,6 @@
   "setup": [],
   "start": ["python3", "-B", "numbered_fixture.py", "serve", "--host", "${POINTWISE_HOST}", "--port", "${POINTWISE_PORT}"],
   "readiness_path": "/_ready",
-  "verify": ["python3", "-B", "check_project.py"],
-  "demo": ["python3", "-B", "numbered_fixture.py", "probe"]
+  "verify": ["python3", "-B", "numbered_fixture.py", "verify"],
+  "demo": ["python3", "-B", "numbered_fixture.py", "exercise"]
 }

@@ -218,6 +218,12 @@ def main():
         code = original_regression()
         if code:
             raise SystemExit(code)
+        with TemporaryDirectory(prefix='numbered-verify-exercise-') as verify_directory:
+            exercise(Path(verify_directory))
+        with TemporaryDirectory(prefix='numbered-verify-probe-') as verify_directory:
+            probe(Path(verify_directory))
+        print('NUMBERED VERIFY PASS')
+        return
     with ExitStack() as stack:
         directory = getattr(args, 'directory', None)
         if directory is None:

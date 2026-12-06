@@ -15,6 +15,9 @@ def initialize_editions(db):
             bundle TEXT NOT NULL
         )
     ''')
+    columns = {row['name'] for row in db.execute('PRAGMA table_info(editions)')}
+    if 'number_limit' not in columns:
+        db.execute('ALTER TABLE editions ADD COLUMN number_limit INTEGER')
 
 
 def _edition_positions(revision, offsets):
@@ -32,15 +35,22 @@ def _edition_positions(revision, offsets):
 
 
 def release_edition(db, value):
-    value = fields(value, ('revision', 'offsets'))
+    value = fields(value, ('revision', 'offsets'), ('number_limit',))
     revision = get_revision(db, value['revision'])
     if get_recorded_proof(db, revision.revision) is None:
         raise Problem('revision_not_proofed', 409)
+    number_limit = None
+    if 'number_limit' in value:
+        number_limit = value['number_limit']
+        if type(number_limit) is not int or isinstance(number_limit, bool) or number_limit <= 0:
+            raise Problem('invalid_number_limit')
     offsets = select_release_offsets(revision.allowed_offsets, value['offsets'])
     positions = _edition_positions(revision, offsets)
     number = db.execute('SELECT coalesce(max(number), 0) + 1 FROM editions').fetchone()[0]
     edition = f'E{number}'
     bundle = encode_bundle(EditionBundle(edition, revision.revision, revision.art, positions))
-    db.execute('INSERT INTO editions (number, edition, revision, bundle) VALUES (?, ?, ?, ?)',
-               (number, edition, revision.revision, json_text(bundle)))
+    db.execute(
+        'INSERT INTO editions (number, edition, revision, bundle, number_limit) '
+        'VALUES (?, ?, ?, ?, ?)',
+        (number, edition, revision.revision, json_text(bundle), number_limit))
     return {'edition': edition, 'bundle': bundle}

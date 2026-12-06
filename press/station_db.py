@@ -1,6 +1,7 @@
 from contextlib import closing
 
 from handover.close import initialize_handovers
+from handover.numbering import initialize_numbering
 from issue.receipts import initialize_receipts
 from paper.history import initialize_trial_history
 from paper.register import initialize_sheets
@@ -19,6 +20,7 @@ def initialize_station(path):
         initialize_trial_history(db)
         initialize_impressions(db)
         initialize_handovers(db)
+        initialize_numbering(db)
 
 
 def station_write(db):
